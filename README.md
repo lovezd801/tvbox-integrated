@@ -11,10 +11,10 @@
 镜像发布在 GitHub Container Registry（GHCR）：
 
 ```
-ghcr.io/verglas/tvbox-aggregator
+ghcr.io/lovezd801/tvbox-aggregator
 ```
 
-支持架构：`linux/arm64`、`linux/arm/v7`（N1 / 电视盒子 / arm 设备）；后续如追加 `linux/amd64` 会同步更新到同一标签，可用 `docker buildx imagetools inspect ghcr.io/verglas/tvbox-aggregator:latest` 查看实际包含的平台。
+支持架构：`linux/arm64`、`linux/arm/v7`（N1 / 电视盒子 / arm 设备）；后续如追加 `linux/amd64` 会同步更新到同一标签，可用 `docker buildx imagetools inspect ghcr.io/lovezd801/tvbox-aggregator:latest` 查看实际包含的平台。
 
 | 标签          | 含义       |
 | ----------- | -------- |
@@ -25,7 +25,7 @@ ghcr.io/verglas/tvbox-aggregator
 拉取：
 
 ```sh
-docker pull ghcr.io/verglas/tvbox-aggregator:latest
+docker pull ghcr.io/lovezd801/tvbox-aggregator:latest
 ```
 
 运行（示例）：
@@ -35,14 +35,14 @@ docker run -d --name tvbox-aggregator \
   -p 8801:8801 \
   -v /path/to/data:/app/data \
   -e ADMIN_TOKEN=改成你自己的口令 \
-  ghcr.io/verglas/tvbox-aggregator:latest
+  ghcr.io/lovezd801/tvbox-aggregator:latest
 ```
 
 - 数据目录：容器内 `/app/data`（建议挂载到宿主机持久化）
 - 默认端口：`8801`
 - 详细环境变量与 compose 用法见镜像内文档 / 项目说明
 
-> 国内网络拉取 ghcr.io 不畅时，可尝试镜像加速前缀（如 `ghcr.nju.edu.cn/verglas/tvbox-aggregator:latest`，拉完 `docker tag` 改回原名），或由能直连的机器 `docker pull` 后 `docker save` / `docker load` 中转。
+> 国内网络拉取 ghcr.io 不畅时，可尝试镜像加速前缀（如 `ghcr.nju.edu.cn/lovezd801/tvbox-aggregator:latest`，拉完 `docker tag` 改回原名），或由能直连的机器 `docker pull` 后 `docker save` / `docker load` 中转。
 
 ---
 
@@ -463,7 +463,7 @@ docker exec <容器名> node -e "fetch('http://127.0.0.1:8801/admin/tunables',{m
 
 ```sh
 # 拉最新镜像（可换成具体版本号如 :4.9.1）
-docker pull ghcr.io/verglas/tvbox-aggregator:latest
+docker pull ghcr.io/lovezd801/tvbox-aggregator:latest
 
 # 停掉并删除旧容器（数据在宿主机挂载目录里，不会丢）
 docker rm -f <容器名>
@@ -474,7 +474,7 @@ docker run -d --name <容器名> \
   -v <数据目录>:/app/data \
   -e ADMIN_TOKEN=<ADMIN_TOKEN> \
   -e BASE_URL=http://<主机IP>:8801 \
-  ghcr.io/verglas/tvbox-aggregator:latest
+  ghcr.io/lovezd801/tvbox-aggregator:latest
 ```
 
 - 忘了后台口令：在上面 `docker run` 里临时加 `-e ADMIN_TOKEN_RESET=1`，启动后在线密码会被清空并回退到 `ADMIN_TOKEN`，确认能登录后去掉该变量重启即可。
