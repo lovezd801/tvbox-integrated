@@ -23,7 +23,7 @@
 ghcr.io/lovezd801/tvbox-aggregator
 ```
 
-支持架构：`linux/arm64`、`linux/arm/v7`（N1 / 电视盒子 / arm 设备）；后续如追加 `linux/amd64` 会同步更新到同一标签，可用 `docker buildx imagetools inspect ghcr.io/lovezd801/tvbox-aggregator:latest` 查看实际包含的平台。
+支持架构：`linux/amd64`、`linux/arm64`、`linux/arm/v7`（PC / NAS / N1 / 电视盒子 / arm 设备，三平台同步发布到同一标签）；可用 `docker buildx imagetools inspect ghcr.io/lovezd801/tvbox-aggregator:latest` 查看实际包含的平台。
 
 | 标签          | 含义       |
 | ----------- | -------- |
