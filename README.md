@@ -82,14 +82,6 @@ docker run -d --name tvbox-aggregator \
 
 ![公开收音机页](docs/screenshots/public-radio.png)
 
-### 7. 公开播放页设置：RADIO / LIVE / TVBOX / MACCMS / BOOK 五个入口独立开关与预览提示
-
-![公开播放页设置](docs/screenshots/public-player-settings.png)
-
-### 8. 链接失效提示页（404）：token 改掉或未启用时的友好说明，不暴露后台入口
-
-![链接失效提示页](docs/screenshots/404-link-expired.png)
-
 ---
 
 ## 2 · 功能地图
