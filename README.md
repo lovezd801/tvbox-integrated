@@ -7,6 +7,7 @@
 ## 目录
 
 - [1 · Docker 镜像](#1--docker-镜像)
+- [界面一览（实拍图）](#界面一览实拍图)
 - [2 · 功能地图与五类源全流程](#2--功能地图)
 - [3 · 环境变量（部署级）](#3--环境变量部署级)
 - [4 · 后台可调参数（运行时参数）](#4--后台可调参数运行时参数)
@@ -28,8 +29,8 @@ ghcr.io/lovezd801/tvbox-aggregator
 | 标签          | 含义       |
 | ----------- | -------- |
 | `latest`    | 最新构建     |
-| `5.0.0`     | 当前精确版本   |
-| `5.0` / `5`  | 对应主/次版本线 |
+| `5.1.0`     | 当前精确版本   |
+| `5.1` / `5`  | 对应主/次版本线 |
 
 拉取：
 
@@ -52,6 +53,42 @@ docker run -d --name tvbox-aggregator \
 - 详细环境变量与 compose 用法见镜像内文档 / 项目说明
 
 > 国内网络拉取 ghcr.io 不畅时，可尝试镜像加速前缀（如 `ghcr.nju.edu.cn/lovezd801/tvbox-aggregator:latest`，拉完 `docker tag` 改回原名），或由能直连的机器 `docker pull` 后 `docker save` / `docker load` 中转。
+
+## 界面一览（实拍）
+
+> 展示完整链路：**多类源接入与健康治理 → 跨源线路登记 → 五类公开浏览入口（浏览器直接看/听，免播放器）**。截图均已避开敏感源与凭据。
+
+### 1. 聚合概览：五类源指标、产物台变化与 30 天走势
+
+![聚合概览](docs/screenshots/overview.png)
+
+### 2. TVBOX 源管理：健康百分比、单仓/多仓分类、测速徽标与批量治理
+
+![TVBOX 源管理](docs/screenshots/admin-tvbox-sources.png)
+
+### 3. LIVE 直播源：按关键词过滤源列表，支持分离模式（按源）与合并模式（去重混合）
+
+![LIVE 直播源管理](docs/screenshots/admin-live-sources.png)
+
+### 4. BOOK 书源仓库：仓库级启停统计、更新/检测双时间与一键刷新全部仓库
+
+![BOOK 书源仓库](docs/screenshots/admin-books-repos.png)
+
+### 5. 线路登记表：TVBOX / MACCMS / LIVE / RADIO / BOOK 五类线路统一台账与拉黑治理
+
+![线路登记表](docs/screenshots/lines-registry.png)
+
+### 6. 公开收音机页：分享一个链接，对方不用装任何播放器就能在浏览器里听电台（同体系支持 LIVE 看直播、BOOK 在线阅读）
+
+![公开收音机页](docs/screenshots/public-radio.png)
+
+### 7. 公开播放页设置：RADIO / LIVE / TVBOX / MACCMS / BOOK 五个入口独立开关与预览提示
+
+![公开播放页设置](docs/screenshots/public-player-settings.png)
+
+### 8. 链接失效提示页（404）：token 改掉或未启用时的友好说明，不暴露后台入口
+
+![链接失效提示页](docs/screenshots/404-link-expired.png)
 
 ---
 
@@ -498,6 +535,61 @@ flowchart TD
 | `aggRoundDetailLive`<br>`AGG_ROUND_DETAIL_LIVE` | true（true / false） | 下轮聚合 | 开 = 每轮聚合日志记录 LIVE 源级新增/移除/状态变化/异常清单（与上一版树对比，只存 diff 不存整树）；关 = 只记录数量前后值与变化量。默认开。 |
 | `aggRoundDetailRadio`<br>`AGG_ROUND_DETAIL_RADIO` | true（true / false） | 下轮聚合 | 开 = 每轮聚合日志记录 RADIO 源级新增/移除/状态变化/异常清单（与上一版树对比）；关 = 只记录数量前后值与变化量。默认开。 |
 | `aggRoundDetailBook`<br>`AGG_ROUND_DETAIL_BOOK` | true（true / false） | 下轮聚合 | 开 = 每轮书源批量检测记录书源新增/移除/状态变化/异常清单；关 = 只记录数量前后值与变化量。默认开。 |
+
+---
+
+### 更新升级（保留数据 · 非超级大版本直接升）
+
+**可以保留数据升级。** 所有源、收藏、拉黑、口令链接 token 和设置都存在宿主机挂载目录（容器内 `/app/data`）里，换镜像只是换掉程序外壳，不动你的数据目录。主版本号不变的小/中版本更新（如 `5.0.x → 5.1.0`）存储格式兼容，直接升即可；**跨主版本的大升级（如 `4.x → 5.0.0`）或特殊说明的版本，建议先备份数据目录再升**。
+
+三条铁律：
+
+1. **挂载参数 `-v` 必须沿用同一个目录**：数据在宿主机那个目录里；注意 `-v` 后面写**绝对路径**（写成 `./data` 相对路径会被 Docker 当成命名卷，数据不落在你以为的文件夹里）。
+2. **删容器 ≠ 删数据**：`docker rm <容器名>` 只删容器，不会删宿主机数据目录。**绝对不要加 `-v`**（`docker rm -v` / `docker compose down -v` 会把卷一起删掉），也不要去删数据目录。
+3. **想保险先备份**：跨大版本或数据很重要时，升级前把宿主机数据目录打包一份（命令见下）。
+
+**方式 A：用 `docker run` 启动的容器**
+
+```sh
+# ① 拉取新镜像（也可钉精确版本如 :5.1.0）
+docker pull ghcr.io/lovezd801/tvbox-aggregator:latest
+
+# ② 停掉并删除旧容器（只删程序外壳，数据仍在宿主机目录；不要加 -v）
+docker stop <容器名>
+docker rm <容器名>
+
+# ③ 用原来的参数 + 同一个数据目录路径重新启动（-v 写绝对路径）
+docker run -d --name <容器名> \
+  -p 8801:8801 \
+  -v /宿主机/绝对路径/data:/app/data \
+  -e ADMIN_TOKEN=<你原来的后台口令> \
+  -e BASE_URL=http://<主机IP>:8801 \
+  ghcr.io/lovezd801/tvbox-aggregator:latest
+
+# ④ 验证版本与访问（显示新版本号即成功，源/设置/收藏全保留）
+curl http://127.0.0.1:8801/version
+```
+
+**方式 B：用 Docker Compose 启动的容器**
+
+```sh
+# 用 GHCR 预构建镜像（compose 的 image: 指向 ghcr.io/lovezd801/tvbox-aggregator:... 时）：
+docker compose pull && docker compose up -d
+
+# 如果是本地拉源码自建的（compose 里是 build: .）：
+docker compose build && docker compose up -d
+```
+
+- 上面两条都**不要加 `-v`**，也不要执行 `docker volume prune`。
+- 可选的事前备份（先停容器保证 SQLite 已落盘，或挑空闲时段）：
+
+```sh
+docker stop <容器名>
+tar czf data-bak-$(date +%Y%m%d-%H%M).tar.gz -C /宿主机/绝对路径/data .
+docker start <容器名>
+```
+
+- 若升级后想回退：用同一数据目录把上面 `docker run` 最后的镜像标签换成旧版本（如 `:5.0.0`）重建即可。
 
 ---
 
