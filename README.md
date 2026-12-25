@@ -475,7 +475,6 @@ flowchart TD
 | `healthWindowSize`<br>`HEALTH_WINDOW_SIZE` | 10（3 ~ 50） | 下轮聚合 | 自动拉黑只看**最近 N 次**探测（N = 本项）：窗口没满一律不判（既不进分子也不进分母）；窗口满后，**窗口内可用占比**低于对应阈值才拉黑。默认 10 ⇒ 这不是「连续 10 次都失败」：10 次里只剩 2 次可用（20%）就已经低于 30% 那条线；反过来最近一次失败但占比够的照常保留。窗口就存在读数自己身上，四处各一份：直播 = 频道测速缓存、RADIO 台/组 = RADIO 台级测速缓存、RADIO 源 = RADIO 源登记表、书源 = 书源登记表 |
 | `lineAutoBlacklistBatchMax`<br>`LINE_AUTO_BLACKLIST_BATCH_MAX` | 5（1 ~ 50） | 下轮聚合 | 每轮聚合自动拉黑线路的最大数量 |
 | `liveAutoBlacklistEnabled`<br>`LIVE_AUTO_BLACKLIST` | true（true / false） | 下轮聚合 | 频道级测速完成后，**窗口可用占比**（一条地址最近 healthWindowSize 次探测里成功的比例）低于 liveAutoBlacklistHealth 的台（频道）/线路（组/源）自动拉黑（默认开启） |
-
 | `liveAutoBlacklistHealth`<br>`LIVE_AUTO_BLACKLIST_HEALTH` | 30（5 ~ 90） | 下轮聚合 | 一条地址最近 healthWindowSize 次（默认 10）探测的**窗口可用占比**低于此值即拉黑，默认 30%（需开启直播自动拉黑）。窗口没满的地址本轮不判（既不进分子也不进分母）；超时 / 连不上 / 被拦这一类抖动档失败整条剔除，不参与占比；没有窗口字段的旧读数才退回「最近一次」口径 |
 | `liveAutoBlacklistMinUrls`<br>`LIVE_AUTO_BLACKLIST_MIN_URLS` | 3（1 ~ 50） | 下轮聚合 | 台/组/源三层统一：一个对象名下至少要有这么多**窗口够格**的 URL（满 healthWindowSize 次，或没有窗口字段的旧读数）才参与判定，避免小样本误杀（台级按频道名全局生效，门槛过低会波及其它源的同名台；设 1 = 恢复旧行为） |
 | `liveAutoBlacklistBatchMax`<br>`LIVE_AUTO_BLACKLIST_BATCH_MAX` | 5（1 ~ 50） | 下轮聚合 | 每轮频道测速后自动拉黑台/线路的最大数量（最差的优先） |
