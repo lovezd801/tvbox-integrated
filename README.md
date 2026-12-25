@@ -7,11 +7,14 @@
 ## 目录
 
 - [1 · Docker 镜像](#1--docker-镜像)
-- [界面一览（实拍图）](#界面一览实拍图)
-- [2 · 功能地图与五类源全流程](#2--功能地图)
+- [2 · 功能地图](#2--功能地图)
+  - [界面一览（实拍图）](#界面一览实拍图)
 - [3 · 环境变量（部署级）](#3--环境变量部署级)
 - [4 · 后台可调参数（运行时参数）](#4--后台可调参数运行时参数)
-- [5 · 部署与运行补充（含产物端点速查、IP 白名单）](#5--部署与运行补充)
+- [5 · 部署与运行补充](#5--部署与运行补充)
+  - [升级与回退](#升级与回退)
+  - [公开产物端点速查](#公开产物端点速查)
+  - [Docker 与 IP 白名单（访问不了怎么办）](#docker-与-ip-白名单访问不了怎么办)
 - [6 · 说明](#6--说明)
 
 ---
@@ -50,37 +53,9 @@ docker run -d --name tvbox-aggregator \
 
 - 数据目录：容器内 `/app/data`（建议挂载到宿主机持久化）
 - 默认端口：`8801`
-- 详细环境变量与 compose 用法见镜像内文档 / 项目说明
+- 环境变量清单见下文「[3 · 环境变量](#3--环境变量部署级)」；保留数据升级与 compose 升级步骤见「[5 · 部署与运行补充](#5--部署与运行补充)」里的「升级与回退」。
 
 > 国内网络拉取 ghcr.io 不畅时，可尝试镜像加速前缀（如 `ghcr.nju.edu.cn/lovezd801/tvbox-aggregator:latest`，拉完 `docker tag` 改回原名），或由能直连的机器 `docker pull` 后 `docker save` / `docker load` 中转。
-
-## 界面一览（实拍）
-
-> 展示完整链路：**多类源接入与健康治理 → 跨源线路登记 → 五类公开浏览入口（浏览器直接看/听，免播放器）**。截图均已避开敏感源与凭据。
-
-### 1. 聚合概览：五类源指标、产物台变化与 30 天走势
-
-![聚合概览](docs/screenshots/overview.png)
-
-### 2. TVBOX 源管理：健康百分比、单仓/多仓分类、测速徽标与批量治理
-
-![TVBOX 源管理](docs/screenshots/admin-tvbox-sources.png)
-
-### 3. LIVE 直播源：按关键词过滤源列表，支持分离模式（按源）与合并模式（去重混合）
-
-![LIVE 直播源管理](docs/screenshots/admin-live-sources.png)
-
-### 4. BOOK 书源仓库：仓库级启停统计、更新/检测双时间与一键刷新全部仓库
-
-![BOOK 书源仓库](docs/screenshots/admin-books-repos.png)
-
-### 5. 线路登记表：TVBOX / MACCMS / LIVE / RADIO / BOOK 五类线路统一台账与拉黑治理
-
-![线路登记表](docs/screenshots/lines-registry.png)
-
-### 6. 公开收音机页：分享一个链接，对方不用装任何播放器就能在浏览器里听电台（同体系支持 LIVE 看直播、BOOK 在线阅读）
-
-![公开收音机页](docs/screenshots/public-radio.png)
 
 ## 2 · 功能地图
 
@@ -265,6 +240,36 @@ flowchart TD
 ```
 
 > **关于 BOOK 的调度**：BOOK 走独立的「书源检测」流水线，不进聚合轮次（不出现在聚合日志里，而是记录「检测轮次」）。互斥方向是：全量聚合在飞时书源检测排队、聚合收尾自动补跑；反过来书源检测在跑不会挡住全量聚合启动。
+
+---
+
+### 界面一览（实拍图）
+
+> 展示完整链路：**多类源接入与健康治理 → 跨源线路登记 → 五类公开浏览入口（浏览器直接看/听，免播放器）**。截图均已避开敏感源与凭据。
+
+#### 1. 聚合概览：五类源指标、产物台变化与 30 天走势
+
+![聚合概览](docs/screenshots/overview.png)
+
+#### 2. TVBOX 源管理：健康百分比、单仓/多仓分类、测速徽标与批量治理
+
+![TVBOX 源管理](docs/screenshots/admin-tvbox-sources.png)
+
+#### 3. LIVE 直播源：按关键词过滤源列表，支持分离模式（按源）与合并模式（去重混合）
+
+![LIVE 直播源管理](docs/screenshots/admin-live-sources.png)
+
+#### 4. BOOK 书源仓库：仓库级启停统计、更新/检测双时间与一键刷新全部仓库
+
+![BOOK 书源仓库](docs/screenshots/admin-books-repos.png)
+
+#### 5. 线路登记表：TVBOX / MACCMS / LIVE / RADIO / BOOK 五类线路统一台账与拉黑治理
+
+![线路登记表](docs/screenshots/lines-registry.png)
+
+#### 6. 公开收音机页：分享一个链接，对方不用装任何播放器就能在浏览器里听电台（同体系支持 LIVE 看直播、BOOK 在线阅读）
+
+![公开收音机页](docs/screenshots/public-radio.png)
 
 ---
 
@@ -528,7 +533,17 @@ flowchart TD
 
 ---
 
-### 更新升级（保留数据 · 非超级大版本直接升）
+## 5 · 部署与运行补充
+
+- **端口与健康检查**：默认端口见上；健康检查 `GET /status-summary`（公开、无需令牌），Docker 镜像已内置 `HEALTHCHECK`（每 30s）。
+- **数据目录**：`data/tvbox.db`（SQLite 主库）或 `tvbox-data.json`（JSON 后端）、`data/logs/`（开启日志落盘后按天滚动）、`data/jars/`（JAR 缓存）、`data/error-report/`（异常退出报告）。容器内路径 `/app/data`，建议挂载到宿主机并确保属主 `1000:1000`（容器以 `node` 用户运行）。
+- **时区**：镜像默认 `Asia/Shanghai`，可用 `TZ` 覆盖。
+- **后台登录**：`http://<host>:<port>/admin`，初始口令 = `ADMIN_TOKEN`；可在「设置 → 控制台 → 管理密码」在线修改。
+- **访问控制**：IP 白名单分「管理后台」与「产物」两组（`/admin#settings/console`），回环地址（127.0.0.1 / ::1）与 **Docker 容器默认网关**始终放行；公网暴露建议配合反向代理 + HTTPS。详见下方「Docker 与 IP 白名单」。
+- **升级**：见下方「[升级与回退](#升级与回退)」——沿用同一个 `-v` 数据目录换镜像重建即可，保留源/收藏/设置。
+- **日志**：后台「日志」相关 TAB 查看聚合/操作/实时日志；需要落盘时打开 `logFileEnabled`。
+
+### 升级与回退
 
 **可以保留数据升级。** 所有源、收藏、拉黑、口令链接 token 和设置都存在宿主机挂载目录（容器内 `/app/data`）里，换镜像只是换掉程序外壳，不动你的数据目录。主版本号不变的小/中版本更新（如 `5.1.x → 5.2.0`）存储格式兼容，直接升即可；**跨主版本的大升级（如 `4.x → 5.0.0`）或特殊说明的版本，建议先备份数据目录再升**。
 
@@ -562,8 +577,28 @@ curl http://127.0.0.1:8801/version
 
 **方式 B：用 Docker Compose 启动的容器**
 
+如果还没有 `docker-compose.yml`，先用这份最小示例（`image` 直接指向 GHCR 预构建镜像，不是源码自建）：
+
+```yaml
+services:
+  tvbox-aggregator:
+    image: ghcr.io/lovezd801/tvbox-aggregator:latest
+    container_name: tvbox-aggregator
+    ports:
+      - "8801:8801"
+    volumes:
+      - /宿主机/绝对路径/data:/app/data   # 必须写绝对路径，首次部署后一直沿用同一个目录
+    environment:
+      - ADMIN_TOKEN=改成你自己的口令
+      - BASE_URL=http://<主机IP>:8801
+    restart: unless-stopped
+```
+
+升级时执行（compose 文件不在当前目录时加 `-f 路径/docker-compose.yml`）：
+
+
 ```sh
-# 用 GHCR 预构建镜像（compose 的 image: 指向 ghcr.io/lovezd801/tvbox-aggregator:... 时）：
+# compose 的 image: 已指向 ghcr.io 预构建镜像时：
 docker compose pull && docker compose up -d
 
 # 如果是本地拉源码自建的（compose 里是 build: .）：
@@ -580,18 +615,6 @@ docker start <容器名>
 ```
 
 - 若升级后想回退：用同一数据目录把上面 `docker run` 最后的镜像标签换成旧版本（如 `:5.2.0`）重建即可。
-
----
-
-## 5 · 部署与运行补充
-
-- **端口与健康检查**：默认端口见上；健康检查 `GET /status-summary`（公开、无需令牌），Docker 镜像已内置 `HEALTHCHECK`（每 30s）。
-- **数据目录**：`data/tvbox.db`（SQLite 主库）或 `tvbox-data.json`（JSON 后端）、`data/logs/`（开启日志落盘后按天滚动）、`data/jars/`（JAR 缓存）、`data/error-report/`（异常退出报告）。容器内路径 `/app/data`，建议挂载到宿主机并确保属主 `1000:1000`（容器以 `node` 用户运行）。
-- **时区**：镜像默认 `Asia/Shanghai`，可用 `TZ` 覆盖。
-- **后台登录**：`http://<host>:<port>/admin`，初始口令 = `ADMIN_TOKEN`；可在「设置 → 控制台 → 管理密码」在线修改。
-- **访问控制**：IP 白名单分「管理后台」与「产物」两组（`/admin#settings/console`），回环地址（127.0.0.1 / ::1）与 **Docker 容器默认网关**始终放行；公网暴露建议配合反向代理 + HTTPS。详见下方「Docker 与 IP 白名单」。
-- **升级**：替换镜像标签重启即可，数据都在 `data/` 目录；发版前可先备份 `data/`。
-- **日志**：后台「日志」相关 TAB 查看聚合/操作/实时日志；需要落盘时打开 `logFileEnabled`。
 
 ### 公开产物端点速查
 
