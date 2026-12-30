@@ -58,6 +58,8 @@ services:
 docker compose up -d
 ```
 
+> 说明：项目自带的 `docker-compose.yml` 与 `.env.example` 里示例口令是 `123456`（装好直接能登，公网请改成强口令）；如果你像上面这样**自己写 compose、不写 `ADMIN_TOKEN`**，则与 `docker run` 一致——首次启动自动生成随机口令并打印在启动日志里（`docker compose logs | grep "后台口令" | tail -1`）。
+
 ### 第 2 步：找到后台地址和口令
 
 启动完成后，在终端里执行：
@@ -75,7 +77,11 @@ docker logs tvbox-aggregator 2>&1 | grep -E "Admin:|后台口令" | tail -2
 
 浏览器打开 **Admin** 那一行的网址，输入**后台口令**，就进后台了。
 
-- 用 compose 启动的，把上面命令里的 `docker logs tvbox-aggregator` 换成 `docker compose logs` 即可。
+- 用 compose 启动的，把上面命令里的 `docker logs tvbox-aggregator` 换成 `docker compose logs` 即可：
+
+  ```sh
+  docker compose logs | grep -E "Admin:|后台口令" | tail -2
+  ```
 - 已经改过后台密码、想查**现在生效的口令**（不用翻日志）：
 
   ```sh
@@ -200,7 +206,7 @@ docker start tvbox-aggregator
 
 | 变量 | 说明 | 不填时 |
 |---|---|---|
-| `ADMIN_TOKEN` | 后台口令。不填就自动生成随机口令；想固定就填你自己的 | 自动生成随机口令，打印在启动日志 |
+| `ADMIN_TOKEN` | 后台口令。**不填/留空**就自动生成 32 位随机口令并打印在启动日志；想固定就填你自己的（项目自带 compose / `.env.example` 里示例值是 `123456`） | 自动生成随机口令，打印在启动日志 |
 | `ADMIN_TOKEN_RESET` | 临时设 `1` 重启一次：清掉在线密码，重新生成随机口令（或回退到 `ADMIN_TOKEN`） | 不重置 |
 | `BASE_URL` | 盒子/客户端访问这台机器用的地址，如 `http://192.168.1.100:8801` | 自动猜一个局域网地址（Docker 里经常猜错，建议手动填） |
 | `PORT` | 容器内部监听端口（默认 `8801`） | `8801` |
